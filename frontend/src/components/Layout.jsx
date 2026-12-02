@@ -43,6 +43,13 @@ export default function Layout() {
     return () => document.body.classList.remove('auth-locked')
   }, [isAuthPage])
   useEffect(() => {
+    const isProfile = location.pathname.startsWith('/u/')
+    const isShowcase = location.pathname === '/showcase' || location.pathname.startsWith('/mockups/')
+    document.body.classList.toggle('is-profile', isProfile)
+    document.body.classList.toggle('is-showcase', isShowcase)
+    return () => document.body.classList.remove('is-profile', 'is-showcase')
+  }, [location.pathname])
+  useEffect(() => {
     document.body.classList.toggle('is-home', isHome)
     return () => document.body.classList.remove('is-home')
   }, [isHome])
@@ -75,7 +82,7 @@ export default function Layout() {
                   <div className="menu" role="menu">
                     <Link to={`/u/${user.username}`} className="menu-head menu-profile">
                       <Avatar user={user} size={36} />
-                      <span><strong>{user.name}</strong><span className="muted">@{user.username}</span></span>
+                      <span className="menu-profile-text"><strong>{user.name}</strong><span className="muted">@{user.username}</span></span>
                     </Link>
                     <hr />
                     <Link to={`/u/${user.username}`}>My profile</Link>

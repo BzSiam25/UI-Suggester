@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import Avatar from '../components/Avatar'
 import { Pager, Wall } from '../components/DesignCard'
 import { Empty } from '../components/Guards'
-import { External, Upload } from '../components/Icons'
+import { ArrowDown, External, Upload } from '../components/Icons'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { label, timeAgo, useApi } from '../hooks'
@@ -45,127 +45,135 @@ export default function Profile() {
   if (!profile.data) return <div className="wrap" style={{ padding: '40px 0' }}><div className="skeleton" style={{ height: 320 }} /></div>
 
   const { data: u, stats, is_owner: owner } = profile.data
-  const hue = ((u.id || 7) * 47) % 360
   const links = LINKS.filter((l) => u.links?.[l.key])
+  const first = u.name.split(/\s+/).find((w) => !w.endsWith('.')) || u.name
   const copyLink = () => navigator.clipboard.writeText(window.location.href).then(() => toast('Profile link copied'))
+  const details = [
+    u.location && ['Location', u.location],
+    u.website && ['Website', <a key="w" href={u.website} target="_blank" rel="noreferrer noopener">{host(u.website)}</a>],
+    ['Member since', joined(u.created_at)],
+  ].filter(Boolean)
 
   return (
-    <div className="profile-page">
-      <div className="profile-cover" style={{ '--hue': hue }} />
-      <div className="wrap">
-        <section className="profile-head">
-          <Avatar user={u} size={112} className="profile-avatar" />
-          <div className="profile-id">
+    <div className="pf">
+      <section className="pf-hero">
+        <div className="wrap pf-hero-inner">
+          <Avatar user={u} size={96} className="pf-avatar" />
+          <div className="pf-id">
+            <p className="kicker">Profile{u.role === 'admin' ? ' · Admin' : ''}</p>
             <h1>{u.name}</h1>
-            <div className="profile-handle">@{u.username}{u.role === 'admin' && <span className="pill">Admin</span>}</div>
-            {u.headline && <p className="profile-headline">{u.headline}</p>}
-            <ul className="profile-meta">
-              {u.location && <li>📍 {u.location}</li>}
-              {u.website && <li><a href={u.website} target="_blank" rel="noreferrer noopener">🔗 {host(u.website)}</a></li>}
-              <li>🗓 Joined {joined(u.created_at)}</li>
-            </ul>
+            <p className="pf-handle">@{u.username}</p>
+            {u.headline && <p className="pf-headline">{u.headline}</p>}
+            <div className="pf-actions">
+              {owner && <Link className="btn outline-light" to="/me/settings">Edit profile</Link>}
+              <button className="btn quiet-light" onClick={copyLink}>Copy profile link</button>
+            </div>
           </div>
-          <div className="profile-actions">
-            {owner && <Link className="btn" to="/me/settings">Edit profile</Link>}
-            <button className="btn secondary" onClick={copyLink}>Share</button>
-          </div>
-        </section>
-
-        {owner && !u.is_profile_public && (
-          <div className="notice warn" style={{ marginBottom: 18 }}>Your profile is private. Only you can see this page. <Link to="/me/settings">Make it public</Link></div>
-        )}
-
-        <div className="profile-grid">
-          <aside className="profile-side">
-            <div className="panel profile-card">
-              <h3>About</h3>
-              <p className={u.bio ? '' : 'muted'}>{u.bio || (owner ? 'Add a short bio so people know what you work on.' : 'No bio yet.')}</p>
-              {u.skills?.length > 0 && (
-                <>
-                  <h4>Skills</h4>
-                  <div className="profile-skills">{u.skills.map((s) => <span key={s} className="pill">{s}</span>)}</div>
-                </>
-              )}
-              {links.length > 0 && (
-                <>
-                  <h4>Elsewhere</h4>
-                  <div className="profile-links">
-                    {links.map((l) => (
-                      <a key={l.key} href={u.links[l.key]} target="_blank" rel="noreferrer noopener" className="profile-link">
-                        <span>{l.label}</span><External />
-                      </a>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
-            {owner && (
-              <div className="panel profile-card">
-                <h3>Only you see this</h3>
-                <dl className="profile-private">
-                  <div><dt>Pending uploads</dt><dd><Link to="/me/uploads">{stats.pending_designs}</Link></dd></div>
-                  <div><dt>All generated projects</dt><dd><Link to="/generate">{stats.all_projects}</Link></dd></div>
-                  <div><dt>Bookmarks</dt><dd><Link to="/me/bookmarks">{stats.bookmarks}</Link></dd></div>
-                </dl>
-              </div>
-            )}
-          </aside>
-
-          <main className="profile-main">
-            <div className="profile-stats">
-              <div><strong>{stats.designs}</strong><span>Designs</span></div>
-              <div><strong>{stats.likes_received}</strong><span>Likes received</span></div>
-              <div><strong>{stats.projects}</strong><span>Shared projects</span></div>
-              <div><strong>{stats.comments}</strong><span>Comments</span></div>
-            </div>
-
-            <div className="tabs" role="tablist">
-              <button role="tab" className={tab === 'designs' ? 'active' : ''} aria-selected={tab === 'designs'} onClick={() => setTab('designs')}>Designs <span className="count">{stats.designs}</span></button>
-              <button role="tab" className={tab === 'projects' ? 'active' : ''} aria-selected={tab === 'projects'} onClick={() => setTab('projects')}>Generated projects <span className="count">{stats.projects}</span></button>
-            </div>
-
-            {tab === 'designs' && (
-              list.data?.data?.length || list.loading
-                ? <><Wall designs={list.data?.data || []} loading={list.loading} compact /><Pager meta={list.data?.meta} onPage={setPage} /></>
-                : <Empty title="No designs yet" action={owner && <Link className="btn" to="/upload"><Upload />Upload a design</Link>}>
-                    {owner ? 'Share a screen you made and it shows up here once approved.' : `${u.name} has not shared any designs yet.`}
-                  </Empty>
-            )}
-
-            {tab === 'projects' && (
-              list.data?.data?.length || list.loading
-                ? (
-                  <>
-                    <div className="profile-projects">
-                      {(list.data?.data || []).map((g) => (
-                        <Link key={g.id} to={`/mockups/${g.id}`} className="profile-project">
-                          <div className="profile-project-swatch" style={{ background: g.design?.palette?.length ? `linear-gradient(135deg, ${g.design.palette.join(', ')})` : undefined }}>
-                            <span>{(g.design?.brand || g.prompt).slice(0, 1).toUpperCase()}</span>
-                          </div>
-                          <div>
-                            <strong>{g.design?.brand || g.prompt}</strong>
-                            <p className="muted small clamp-2">{g.prompt}</p>
-                            <span className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                              {g.design?.framework_name && <span className="pill">{g.design.framework_name}</span>}
-                              <span className="pill">{label(g.platform)}</span>
-                              <span className="pill">{(g.screens || []).length} screen{(g.screens || []).length === 1 ? '' : 's'}</span>
-                            </span>
-                            <span className="muted small">{timeAgo(g.created_at)}</span>
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                    <Pager meta={list.data?.meta} onPage={setPage} />
-                  </>
-                )
-                : <Empty title="No shared projects" action={owner && <Link className="btn" to="/generate">Generate a project</Link>}>
-                    {owner ? 'Generate UI with Qwen and press Share to show it here.' : `${u.name} has not shared any generated projects yet.`}
-                  </Empty>
-            )}
-          </main>
+          <dl className="pf-stats">
+            <div><dt>Designs</dt><dd>{stats.designs}</dd></div>
+            <div><dt>Likes received</dt><dd>{stats.likes_received}</dd></div>
+            <div><dt>Shared projects</dt><dd>{stats.projects}</dd></div>
+            <div><dt>Comments</dt><dd>{stats.comments}</dd></div>
+          </dl>
         </div>
-      </div>
+      </section>
+
+      {owner && !u.is_profile_public && (
+        <div className="wrap"><div className="notice warn pf-notice">Your profile is private. Only you can see this page. <Link to="/me/settings">Make it public</Link></div></div>
+      )}
+
+      <section className="sec pf-about">
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="sec-label"><h2 className="kicker">About</h2><ArrowDown /></div>
+            <p className={`statement ${u.bio ? '' : 'is-empty'}`}>{u.bio || (owner ? 'Add a short bio so people know what you work on.' : `${first} has not written a bio yet.`)}</p>
+          </div>
+          <div className="pf-columns">
+            <div>
+              <h3 className="kicker">Details</h3>
+              <dl className="pf-details">
+                {details.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              </dl>
+            </div>
+            <div>
+              <h3 className="kicker">Skills</h3>
+              {u.skills?.length
+                ? <ul className="pf-skills">{u.skills.map((s) => <li key={s}>{s}</li>)}</ul>
+                : <p className="muted">{owner ? <Link to="/me/settings">Add your skills</Link> : 'None listed.'}</p>}
+            </div>
+            <div>
+              <h3 className="kicker">Elsewhere</h3>
+              {links.length
+                ? <ul className="pf-links">{links.map((l) => (
+                    <li key={l.key}><a href={u.links[l.key]} target="_blank" rel="noreferrer noopener"><span>{l.label}</span><External /></a></li>
+                  ))}</ul>
+                : <p className="muted">{owner ? <Link to="/me/settings">Add your links</Link> : 'No links yet.'}</p>}
+            </div>
+          </div>
+
+          {owner && (
+            <div className="pf-private">
+              <span className="kicker">Only you see this</span>
+              <Link to="/me/uploads"><strong>{stats.pending_designs}</strong>Pending uploads</Link>
+              <Link to="/generate"><strong>{stats.all_projects}</strong>All generated projects</Link>
+              <Link to="/me/bookmarks"><strong>{stats.bookmarks}</strong>Bookmarks</Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="sec pf-work">
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="sec-label"><h2 className="kicker">Work</h2><ArrowDown /></div>
+            <p className="statement">{owner ? 'Everything you have shared' : `What ${first} has made and shared`}</p>
+          </div>
+
+          <div className="tabs" role="tablist">
+            <button role="tab" className={tab === 'designs' ? 'active' : ''} aria-selected={tab === 'designs'} onClick={() => setTab('designs')}>Designs <span className="count">{stats.designs}</span></button>
+            <button role="tab" className={tab === 'projects' ? 'active' : ''} aria-selected={tab === 'projects'} onClick={() => setTab('projects')}>Generated projects <span className="count">{stats.projects}</span></button>
+          </div>
+
+          {tab === 'designs' && (
+            list.data?.data?.length || list.loading
+              ? <><Wall designs={list.data?.data || []} loading={list.loading} /><Pager meta={list.data?.meta} onPage={setPage} /></>
+              : <Empty title="No designs yet" action={owner && <Link className="btn" to="/upload"><Upload />Upload a design</Link>}>
+                  {owner ? 'Share a screen you made and it shows up here once approved.' : `${u.name} has not shared any designs yet.`}
+                </Empty>
+          )}
+
+          {tab === 'projects' && (
+            list.data?.data?.length || list.loading
+              ? (
+                <>
+                  <ol className="pf-projects">
+                    {(list.data?.data || []).map((g, i) => (
+                      <li key={g.id}>
+                        <Link to={`/mockups/${g.id}`} className="pf-project">
+                          <span className="pf-project-no">{String((page - 1) * 12 + i + 1).padStart(2, '0')}</span>
+                          <span className="pf-project-swatch" style={{ background: g.design?.palette?.length ? `linear-gradient(135deg, ${g.design.palette.join(', ')})` : undefined }} />
+                          <span className="pf-project-text">
+                            <strong>{g.design?.brand || g.prompt}</strong>
+                            <span className="clamp-2">{g.prompt}</span>
+                          </span>
+                          <span className="pf-project-meta">
+                            {[g.design?.framework_name, label(g.platform), `${(g.screens || []).length} screen${(g.screens || []).length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+                            <small>{timeAgo(g.created_at)}</small>
+                          </span>
+                          <ArrowDown className="pf-project-arrow" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                  <Pager meta={list.data?.meta} onPage={setPage} />
+                </>
+              )
+              : <Empty title="No shared projects" action={owner && <Link className="btn" to="/generate">Generate a project</Link>}>
+                  {owner ? 'Generate UI with Qwen and press Share to show it here.' : `${u.name} has not shared any generated projects yet.`}
+                </Empty>
+          )}
+        </div>
+      </section>
     </div>
   )
 }

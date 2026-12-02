@@ -2,45 +2,93 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Pager } from '../components/DesignCard'
 import { Empty } from '../components/Guards'
-import { Download, External } from '../components/Icons'
+import Avatar from '../components/Avatar'
+import { ArrowDown, Download, External } from '../components/Icons'
 import { label, timeAgo, useApi } from '../hooks'
 import { DesignNote, downloadHtml, openHtml, Preview } from './Generate'
+
+const screensOf = (g) => (g.screens || []).length || 1
+
+function ShowcaseCard({ g, index }) {
+  const palette = (g.design?.palette || []).filter(Boolean).slice(0, 5)
+  const brand = g.design?.brand || g.prompt
+  const mobile = g.platform === 'mobile'
+  return (
+    <Link to={`/mockups/${g.id}`} className="sc-card">
+      <div className="sc-poster" style={palette.length ? { '--p1': palette[0], '--p2': palette[1] || palette[0] } : undefined}>
+        <span className="sc-no">{String(index).padStart(2, '0')}</span>
+        <div className={`sc-device ${mobile ? 'is-mobile' : ''}`} aria-hidden="true">
+          <i /><i /><i />
+        </div>
+        {palette.length > 0 && (
+          <span className="sc-swatches" aria-hidden="true">{palette.map((c, i) => <span key={i} style={{ background: c }} />)}</span>
+        )}
+      </div>
+      <div className="sc-body">
+        <h3 className="clamp-1">{brand}</h3>
+        <p className="clamp-2">{g.prompt}</p>
+        <span className="sc-meta">
+          {[g.design?.framework_name, label(g.platform), `${screensOf(g)} screen${screensOf(g) === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+        </span>
+      </div>
+      <div className="sc-foot">
+        <span className="sc-author">
+          {g.user && <Avatar user={g.user} size={26} />}
+          <span>{g.user?.name || 'Someone'}</span>
+        </span>
+        <span className="sc-time">{timeAgo(g.created_at)}</span>
+      </div>
+    </Link>
+  )
+}
 
 export default function Showcase() {
   const [page, setPage] = useState(1)
   const { data, loading } = useApi('/generations/public', { page }, [page])
+  const total = data?.meta?.total
+  const perPage = data?.meta?.per_page || data?.data?.length || 12
 
   return (
-    <div className="wrap">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">Showcase</span>
-          <h1>Community mockups</h1>
-          <p>Generated UI ideas that people chose to share. Open one to preview it full size or download the HTML.</p>
-        </div>
-        <span className="spacer" />
-        <Link to="/generate" className="btn">Generate your own</Link>
-      </div>
-      {loading && !data ? <div className="skeleton" style={{ height: 200 }} /> : data?.data.length === 0 ? (
-        <Empty title="Nothing shared yet" action={<Link to="/generate" className="btn">Generate a mockup</Link>}>
-          Generate a mockup and press Share to add it here.
-        </Empty>
-      ) : (
-        <>
-          <div className="history">
-            {data.data.map((g) => (
-              <Link key={g.id} to={`/mockups/${g.id}`} className="history-item">
-                <strong>{g.prompt}</strong>
-                <span className="row" style={{ gap: 6 }}>
-                  <span className="pill">{label(g.platform)}</span><span className="pill">{label(g.screen_type)}</span><span className="pill">{label(g.style)}</span>
-                </span>
-                <span className="muted small">By {g.user?.name}, {timeAgo(g.created_at)}</span>
-              </Link>
-            ))}
+    <div className="sc">
+      <section className="sc-hero">
+        <div className="wrap sc-hero-inner">
+          <div>
+            <p className="kicker">Showcase</p>
+            <h1>Community mockups</h1>
+            <p className="sc-lead">Screens that makers generated with UISpark and chose to share. Open one to preview every screen, download the HTML or remix the idea.</p>
           </div>
-          <Pager meta={data.meta} onPage={setPage} />
-        </>
-      )}
+          <div className="sc-hero-side">
+            <dl className="sc-count"><dt>Shared mockups</dt><dd>{total ?? '–'}</dd></dl>
+            <Link to="/generate" className="btn">Generate your own</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="sec sc-list">
+        <div className="wrap">
+          <div className="sec-head">
+            <div className="sec-label"><h2 className="kicker">Latest</h2><ArrowDown /></div>
+            <p className="statement">Ideas from the community, newest first</p>
+          </div>
+
+          {loading && !data ? (
+            <div className="sc-grid">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 380 }} />)}</div>
+          ) : !data?.data?.length ? (
+            <div className="sc-empty">
+              <h3>Nothing shared yet</h3>
+              <p>Generate a mockup, then press Share to add it here for everyone to see.</p>
+              <Link to="/generate" className="btn">Generate a mockup</Link>
+            </div>
+          ) : (
+            <>
+              <div className="sc-grid">
+                {data.data.map((g, i) => <ShowcaseCard key={g.id} g={g} index={(page - 1) * perPage + i + 1} />)}
+              </div>
+              <Pager meta={data.meta} onPage={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+            </>
+          )}
+        </div>
+      </section>
     </div>
   )
 }

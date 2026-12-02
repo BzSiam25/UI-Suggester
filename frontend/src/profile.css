@@ -100,5 +100,5 @@ a .u-avatar, button .u-avatar { pointer-events: none; }
 
 /* account menu header links to the profile */
 .menu .menu-profile { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; border-radius: 8px; }
-.menu .menu-profile > span { display: flex; flex-direction: column; min-width: 0; }
+.menu-profile-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .menu .menu-profile:hover { background: var(--cream-2); }
