@@ -15,6 +15,7 @@ import Profile, { ProfileSettings } from './pages/Profile'
 import Showcase, { MockupView } from './pages/Showcase'
 import Upload from './pages/Upload'
 import './styles.css'
+import './theme.css'
 
 const NotFound = () => (
   <div className="wrap" style={{ padding: '60px 0' }}>

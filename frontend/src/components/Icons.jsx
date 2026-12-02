@@ -22,3 +22,10 @@ export const Logo = (p) => (
     <rect x="17" y="18" width="12" height="11" rx="3" fill="#F2B84B" />
   </svg>
 )
+
+// thin diagonal arrow used beside section labels
+export const ArrowDown = (p) => (
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" {...p}>
+    <path d="M2 2l42 42M44 10v34H10" />
+  </svg>
+)

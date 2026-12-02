@@ -3,10 +3,13 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../context/AuthContext'
 import Avatar from './Avatar'
 import { useScrollReveal } from '../hooks'
-import { Menu, Upload } from './Icons'
+import { ArrowDown, Menu, Upload } from './Icons'
 
 const REVEAL = [
-  '.hero .wrap > *',
+  '.sec-head',
+  '.steps-row li',
+  '.cell',
+  '.faq-list details',
   '.page-head > div',
   '.filters',
   '.shot',
@@ -30,6 +33,7 @@ export default function Layout() {
   const [navOpen, setNavOpen] = useState(false)
   const location = useLocation()
   const isAuthPage = ['/login', '/register'].includes(location.pathname)
+  const isHome = location.pathname === '/'
   const navigate = useNavigate()
   const menuRef = useRef(null)
 
@@ -38,6 +42,10 @@ export default function Layout() {
     document.body.classList.toggle('auth-locked', isAuthPage)
     return () => document.body.classList.remove('auth-locked')
   }, [isAuthPage])
+  useEffect(() => {
+    document.body.classList.toggle('is-home', isHome)
+    return () => document.body.classList.remove('is-home')
+  }, [isHome])
   useEffect(() => {
     const close = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false) }
     document.addEventListener('mousedown', close)
@@ -48,8 +56,8 @@ export default function Layout() {
     <>
       <header className="topbar">
         <div className="wrap topbar-inner">
-          <button className="btn quiet icon-btn mobile-toggle" aria-label="Menu" onClick={() => setNavOpen((o) => !o)}><Menu /></button>
-          <Link to="/" className="brand">UISpark<span className="dot">.</span></Link>
+          <button className="btn quiet icon-btn mobile-toggle" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen((o) => !o)}><Menu /></button>
+          <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true" />UISpark</Link>
           <nav className={`nav ${navOpen ? 'open' : ''}`} aria-label="Main">
             <NavLink to="/" end>Explore</NavLink>
             <NavLink to="/generate">Generate</NavLink>
@@ -61,7 +69,7 @@ export default function Layout() {
               <>
                 <Link to="/upload" className="btn secondary small hide-sm"><Upload />Upload</Link>
                 <button className={`avatar ${user.avatar_url ? 'has-photo' : ''}`} aria-label="Account menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>
-                  {user.avatar_url ? <Avatar user={user} size={31} /> : user.name.charAt(0).toUpperCase()}
+                  {user.avatar_url ? <Avatar user={user} size={36} /> : user.name.charAt(0).toUpperCase()}
                 </button>
                 {menuOpen && (
                   <div className="menu" role="menu">
@@ -74,7 +82,7 @@ export default function Layout() {
                     <Link to="/upload">Upload a design</Link>
                     <Link to="/me/bookmarks">Bookmarks</Link>
                     <Link to="/me/uploads">My uploads</Link>
-                    <Link to="/generate">My mockups</Link>
+                    <Link to="/generate">My projects</Link>
                     <Link to="/me/settings">Profile settings</Link>
                     {isAdmin && <Link to="/admin">Admin dashboard</Link>}
                     <hr />
@@ -84,8 +92,8 @@ export default function Layout() {
               </>
             ) : (
               <>
-                <Link to="/login" className="btn quiet small">Log in</Link>
-                <Link to="/register" className="btn small arrow">Sign up</Link>
+                <Link to="/login" className="btn quiet small hide-sm">Log in</Link>
+                <Link to="/register" className="btn secondary small">Sign up</Link>
               </>
             )}
           </div>
@@ -97,30 +105,37 @@ export default function Layout() {
       {!isAuthPage && (
       <footer className="footer">
         <div className="wrap">
+          <div className="footer-cta">
+            <div className="sec-label"><h2 className="kicker">Start a project</h2><ArrowDown /></div>
+            <div className="footer-cta-copy">
+              <p className="statement">Have an idea for a screen? Let Qwen draw the first version.</p>
+              <Link to="/generate" className="btn">Start generating</Link>
+            </div>
+          </div>
           <div className="footer-grid">
             <div className="footer-brand">
-              <Link to="/" className="brand">UISpark<span className="dot">.</span></Link>
-              <p>Real UI screens and instant mockups for any product idea. Browse what already works, then draw your own.</p>
+              <Link to="/" className="brand"><span className="brand-mark" aria-hidden="true" />UISpark</Link>
+              <p>Real UI screens to learn from, and a local AI that designs and codes your own. Browse what works, then build yours.</p>
             </div>
             <div className="footer-col">
-              <span className="eyebrow">Browse</span>
+              <span className="footer-label">Browse</span>
               <Link to="/">All designs</Link>
               <Link to="/?platform=mobile">Mobile screens</Link>
               <Link to="/?sort=trending">Trending this week</Link>
             </div>
             <div className="footer-col">
-              <span className="eyebrow">Create</span>
-              <Link to="/generate">Generate a mockup</Link>
+              <span className="footer-label">Create</span>
+              <Link to="/generate">Generate UI and code</Link>
               <Link to="/upload">Share a design</Link>
               <Link to="/showcase">Community showcase</Link>
             </div>
             <div className="footer-col">
-              <span className="eyebrow">{user ? 'Your account' : 'Get started'}</span>
+              <span className="footer-label">{user ? 'Your account' : 'Get started'}</span>
               {user ? (
                 <>
+                  <Link to={`/u/${user.username}`}>My profile</Link>
                   <Link to="/me/bookmarks">Bookmarks</Link>
                   <Link to="/me/uploads">My uploads</Link>
-                  <Link to={`/u/${user.username}`}>My profile</Link>
                   <Link to="/me/settings">Profile settings</Link>
                 </>
               ) : (
@@ -133,6 +148,8 @@ export default function Layout() {
           </div>
           <div className="footer-bar">
             <span>© {new Date().getFullYear()} Md. Bayezid Hasan Siam. All rights reserved.</span>
+            <span className="spacer" />
+            <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Back to top ↑</a>
           </div>
         </div>
       </footer>

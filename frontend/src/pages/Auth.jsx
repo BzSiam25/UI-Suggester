@@ -12,7 +12,7 @@ function useAfterAuth() {
 function AuthStory({ register = false }) {
   return (
     <aside className="auth-story">
-      <Link to="/" className="brand auth-story-brand">UISpark<span className="dot">.</span></Link>
+      <Link to="/" className="brand auth-story-brand"><span className="brand-mark" aria-hidden="true" />UISpark</Link>
       <div className="auth-story-copy">
         <span className="auth-story-kicker"><span /> UI inspiration, made useful</span>
         <h2>{register ? 'A better starting point for your next big idea.' : 'Your saved inspiration is right where you left it.'}</h2>
